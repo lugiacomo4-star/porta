@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Agentic OS">
+<meta name="theme-color" content="#0b0a14">
+<meta name="robots" content="noindex,nofollow">
+<title>Porta Agentic OS</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: una soglia silenziosa, pratica, due secondi e via
+   IDEA: la porta di casa che sceglie da sola la stanza accesa
+   PICTURE: due stelle (mini e MacBook) e un impulso che le visita in ordine
+   COLOUR and TYPE: notte #0b0a14, oro #f5c86a, verde #5ee0a0, rosso #ff6b7a; Inter Tight
+   LAYOUT: una colonna centrata, figura in alto, due righe di stato, tasti manuali sotto */
+:root{color-scheme:dark;--bg:#0b0a14;--ink:#eeeaf6;--dim:#8d86a3;--gold:#f5c86a;--ok:#5ee0a0;--ko:#ff6b7a;--card:#16142a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100svh;background:radial-gradient(120% 80% at 50% 0%,#1d1838 0%,var(--bg) 60%);color:var(--ink);font:16px/1.5 "Inter Tight",system-ui,sans-serif;display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+main{width:min(420px,100%);display:grid;gap:22px}
+h1{font-weight:300;font-size:34px;line-height:1.05;margin:0;text-align:center}
+#msg{text-align:center;color:var(--dim);margin:-10px 0 0;min-height:1.5em}
+.fig{position:relative;height:150px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.star{transition:fill .3s,r .3s}
+#pulse{filter:drop-shadow(0 0 8px var(--gold))}
+.row{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;padding:14px 16px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--dim);flex:none;transition:background .3s}
+.row b{font-weight:500}.row small{display:block;color:var(--dim);font-size:13px}
+.row a{margin-left:auto;color:var(--gold);text-decoration:none;font-weight:500;padding:10px 4px;min-height:44px;display:flex;align-items:center}
+.ok .dot{background:var(--ok)}.ko .dot{background:var(--ko)}
+#retry{justify-self:center;background:none;border:1px solid #3a3456;color:var(--ink);border-radius:999px;padding:12px 22px;font:inherit;min-height:44px}
+#retry:focus-visible,.row a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.note{font-size:13px;color:var(--dim);text-align:center;margin:0}
+</style>
+</head>
+<body>
+<main>
+  <div class="fig" aria-hidden="true">
+    <svg viewBox="0 0 320 150">
+      <line x1="80" y1="75" x2="240" y2="75" stroke="#2c2747" stroke-width="2" stroke-dasharray="4 6"/>
+      <circle id="s0" class="star" cx="80" cy="75" r="16" fill="#3a3456"/>
+      <circle id="s1" class="star" cx="240" cy="75" r="16" fill="#3a3456"/>
+      <circle id="pulse" cx="160" cy="75" r="6" fill="#f5c86a"/>
+      <text x="80" y="120" fill="#8d86a3" font-size="13" text-anchor="middle">Mac mini</text>
+      <text x="240" y="120" fill="#8d86a3" font-size="13" text-anchor="middle">MacBook Pro</text>
+    </svg>
+  </div>
+  <h1>Apro l'Agentic OS</h1>
+  <p id="msg">Cerco il Mac acceso…</p>
+  <div id="list"></div>
+  <button id="retry" hidden>↻ Riprova</button>
+  <p class="note" id="note"></p>
+</main>
+<script>
+{
+  // Ordine: prima il Mac mini (turno di notte, dati freschi), poi il MacBook Pro.
+  const MACS=[
+    {nome:'Mac mini',dove:'a casa',url:'https://mac-mini-di-giacomo.tail0a6258.ts.net:8443/'},
+    {nome:'MacBook Pro',dove:'con te',url:'https://macbook-pro-di-giacomo.tail0a6258.ts.net:8443/'}
+  ];
+  const ATTESA=2500;
+  const $=id=>document.getElementById(id);
+  const pulse=$('pulse');
+  const anteprima=/claude|usercontent/.test(location.hostname);
+
+  const righe=()=>{$('list').innerHTML=MACS.map((m,i)=>`<div class="row" id="r${i}"><span class="dot"></span><div><b>${m.nome}</b><small>${m.dove} · in attesa</small></div><a href="${m.url}">Apri ›</a></div>`).join('');$('list').style.display='grid';$('list').style.gap='10px'};
+
+  const stato=(i,ok,txt)=>{const r=$('r'+i);r.className='row '+(ok?'ok':'ko');r.querySelector('small').textContent=MACS[i].dove+' · '+txt;$('s'+i).setAttribute('fill',ok?'#5ee0a0':'#ff6b7a')};
+
+  const vai=i=>{pulse.setAttribute('cx',i?240:80)};
+
+  // Prova: risponde in tempo? (no-cors: basta che il Mac risponda, non serve leggere la pagina)
+  const prova=url=>new Promise(res=>{
+    const c=new AbortController();const t=setTimeout(()=>{c.abort();res(false)},ATTESA);
+    fetch(url+'?porta='+Date.now(),{mode:'no-cors',cache:'no-store',signal:c.signal})
+      .then(()=>{clearTimeout(t);res(true)}).catch(()=>{clearTimeout(t);res(false)});
+  });
+
+  const giro=async()=>{
+    righe();$('retry').hidden=true;$('msg').textContent='Cerco il Mac acceso…';
+    for(let i=0;i<MACS.length;i++){
+      vai(i);$('r'+i).querySelector('small').textContent=MACS[i].dove+' · provo…';
+      if(await prova(MACS[i].url)){
+        stato(i,true,'acceso');$('msg').textContent='Entro nel '+MACS[i].nome+' ✓';
+        if(!anteprima)setTimeout(()=>location.replace(MACS[i].url),350);
+        return;
+      }
+      stato(i,false,'non risponde');
+    }
+    $('msg').textContent='⚠ Nessun Mac risponde. Tailscale è acceso sull\'iPhone?';
+    $('retry').hidden=false;
+  };
+
+  $('retry').addEventListener('click',giro);
+  if(anteprima)$('note').textContent='Anteprima: qui la prova di rete è bloccata, quindi i due Mac risultano spenti. Dall\'iPhone con Tailscale funziona davvero.';
+  giro();
+}
+</script>
+</body>
+</html>
